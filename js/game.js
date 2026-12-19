@@ -91,7 +91,7 @@
     }
 
     remainingTime() {
-      if (!this.level) return 0;
+      if (!this.level || this.level.timeLimit == null) return null;
       return Math.max(0, this.level.timeLimit - this.elapsedSeconds);
     }
 
