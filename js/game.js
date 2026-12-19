@@ -53,6 +53,29 @@
         return rheostat && rheostat.value >= check.min && rheostat.value <= check.max;
       });
       this.resistanceCombinationMet = resistanceChecks;
+      for (const rheostat of this.rheostats()) {
+        const check = (this.level.resistanceChecks || []).find((item) => item.rheostatId === rheostat.id);
+        if (!check) {
+          rheostat.closeToCorrect = false;
+          continue;
+        }
+        const center = (check.min + check.max) / 2;
+        const margin = (check.max - check.min) / 2 + 8;
+        rheostat.closeToCorrect = Math.abs(rheostat.value - center) <= margin;
+      }
+
+      for (const checkpoint of this.level.checkpoints || []) {
+        if (this.player.x + this.player.width > checkpoint.x &&
+          this.player.x < checkpoint.x + checkpoint.width &&
+          this.player.y + this.player.height > checkpoint.y) {
+          this.checkpoint = { x: checkpoint.x, y: checkpoint.y };
+        }
+      }
+
+      if (this.level.id === 3 && this.resistanceCombinationMet &&
+        this.rings().every((ring) => ring.aligned)) {
+        this.finalPathOpen = true;
+      }
 
       const connectedGear = gearGraph && gearGraph.gears.find((gear) => gear.id === "g2");
       const gearMomentum = connectedGear ? Math.min(1, Math.abs(connectedGear.angularVelocity) / 3.2) : 0;
@@ -110,6 +133,15 @@
       this.camera.follow(this.player, dt);
     }
 
+    respawnAtCheckpoint() {
+      const spawn = this.checkpoint || this.level.spawn;
+      this.player.x = spawn.x;
+      this.player.y = spawn.y;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.grounded = false;
+    }
+
     setFps(fps) {
       this.fps = fps;
     }
@@ -118,6 +150,8 @@
       this.level = this.loader.load(id);
       if (!this.level) return false;
       if (!this.player) this.player = new this.Player(this.level.spawn.x, this.level.spawn.y + 96);
+      this.checkpoint = null;
+      this.finalPathOpen = false;
       this.elapsedSeconds = 0;
       this.restart();
       return true;
@@ -231,6 +265,8 @@
       for (const gear of this.gears()) gear.render(ctx);
       for (const ring of this.rings()) ring.render(ctx);
       for (const platform of this.movingPlatforms()) platform.render(ctx);
+      this.renderCheckpoints(ctx);
+      this.renderFinalPath(ctx);
       this.renderMovingBlocks(ctx);
       this.renderHazards(ctx);
       this.renderExit(ctx);
@@ -243,6 +279,39 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderCheckpoints(ctx) {
+      for (const checkpoint of this.level.checkpoints || []) {
+        ctx.strokeStyle = "#59402c";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(checkpoint.x, checkpoint.y + checkpoint.height);
+        ctx.lineTo(checkpoint.x, checkpoint.y);
+        ctx.stroke();
+        ctx.fillStyle = "#b98a3c";
+        ctx.beginPath();
+        ctx.moveTo(checkpoint.x, checkpoint.y);
+        ctx.quadraticCurveTo(checkpoint.x + 35, checkpoint.y + 12, checkpoint.x, checkpoint.y + 30);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    renderFinalPath(ctx) {
+      if (!this.level.finalPath) return;
+      const path = this.level.finalPath;
+      ctx.fillStyle = this.finalPathOpen ? "rgba(117,215,177,0.35)" : "rgba(53,38,25,0.85)";
+      ctx.fillRect(path.x, path.y, path.width, path.height);
+      ctx.strokeStyle = this.finalPathOpen ? "#75d7b1" : "#352619";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(path.x, path.y, path.width, path.height);
+      if (this.finalPathOpen) {
+        ctx.shadowColor = "#75d7b1";
+        ctx.shadowBlur = 18;
+        ctx.fillRect(path.x + 8, path.y + 8, path.width - 16, path.height - 16);
+        ctx.shadowBlur = 0;
+      }
     }
 
     renderMovingBlocks(ctx) {

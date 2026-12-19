@@ -91,7 +91,48 @@
         { x: 2180, y: 560, width: 70, height: 60, baseX: 2180, range: 120, speed: 1.5, phase: 1.2 }
       ]
     }),
-    level(3, "Gilded Gaps", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 110, platforms: ledges, mechanisms: [{ type: "resistance", value: 0 }, { type: "rheostat", id: "r3", x: 1500, y: 570, value: 65 }] }),
+    level(3, "The Gilded Contraption", {
+      spawn: { x: 100, y: 524 },
+      exit: { x: 2480, y: 536, width: 70, height: 84 },
+      timeLimit: 150,
+      platforms: [
+        { x: 0, y: 620, width: 720, height: 100, type: "solid" },
+        { x: 850, y: 620, width: 520, height: 100, type: "solid" },
+        { x: 1500, y: 620, width: 1060, height: 100, type: "solid" },
+        { x: 720, y: 540, width: 130, height: 24, type: "solid" },
+        { x: 1370, y: 540, width: 130, height: 24, type: "solid" }
+      ],
+      mechanisms: [
+        { type: "rheostat", id: "r1", x: 480, y: 570, value: 40 },
+        { type: "rheostat", id: "r2", x: 1180, y: 570, value: 55 },
+        { type: "rheostat", id: "r3", x: 1810, y: 570, value: 70 },
+        { type: "gear", id: "g1", x: 760, y: 300, radius: 52, teeth: 24, rheostatId: "r1", neighbors: ["g2"] },
+        { type: "gear", id: "g2", x: 880, y: 300, radius: 38, teeth: 18, neighbors: ["g1", "g3"] },
+        { type: "gear", id: "g3", x: 980, y: 300, radius: 44, teeth: 20, rheostatId: "r2", neighbors: ["g2", "g4"] },
+        { type: "gear", id: "g4", x: 1110, y: 300, radius: 34, teeth: 16, neighbors: ["g3", "g5"] },
+        { type: "gear", id: "g5", x: 1210, y: 300, radius: 48, teeth: 22, rheostatId: "r3", neighbors: ["g4"] },
+        { type: "ring", id: "ring1", x: 760, y: 430, radius: 78, gearId: "g1", gapSize: 0.9 },
+        { type: "ring", id: "ring2", x: 980, y: 430, radius: 78, gearId: "g3", gapSize: 0.9 },
+        { type: "ring", id: "ring3", x: 1210, y: 430, radius: 78, gearId: "g5", gapSize: 0.9 }
+      ],
+      movingPlatforms: [
+        { id: "mp-h1", x: 760, y: 540, width: 130, height: 24, axis: "horizontal", range: 55, speed: 1.1 },
+        { id: "mp-v1", x: 1370, y: 540, width: 130, height: 24, axis: "vertical", range: 85, speed: 0.9 },
+        { id: "mp-h2", x: 1580, y: 500, width: 160, height: 24, axis: "horizontal", range: 100, speed: 1.25 }
+      ],
+      resistanceChecks: [
+        { rheostatId: "r1", min: 35, max: 45 },
+        { rheostatId: "r2", min: 50, max: 60 },
+        { rheostatId: "r3", min: 65, max: 75 }
+      ],
+      checkpoints: [{ x: 1435, y: 524, width: 32, height: 96 }],
+      finalPath: { x: 2280, y: 470, width: 40, height: 150 },
+      hints: [
+        { x: 260, y: 420, text: "Three seals govern the connected contraption." },
+        { x: 820, y: 220, text: "Momentum crosses every gear. Match the three close ranges." },
+        { x: 1500, y: 410, text: "The final gate opens only at the golden combination." }
+      ]
+    }),
     level(4, "The Synchronized Leaf", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 120, platforms: ledges, mechanisms: [{ type: "sync", status: "pending" }, { type: "rheostat", id: "r4", x: 1780, y: 570, value: 40 }] }),
     level(5, "Final Illuminations", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 130, platforms: ledges, mechanisms: [{ type: "ink", remaining: null }, { type: "rheostat", id: "r5", x: 2050, y: 570, value: 75 }] })
   ];

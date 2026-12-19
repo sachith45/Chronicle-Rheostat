@@ -47,6 +47,15 @@
       ctx.fillStyle = "#352619";
       ctx.fillText(`${Math.round(this.value)}%`, this.x, this.y - 72);
 
+      if (this.closeToCorrect) {
+        ctx.shadowColor = "#f6df78";
+        ctx.shadowBlur = 14 + Math.sin(performance.now() / 180) * 5;
+        ctx.fillStyle = "rgba(246,223,120,0.18)";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y - 30, 43, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       if (this.selected) {
         ctx.shadowColor = "#f6df78";
         ctx.shadowBlur = 24;

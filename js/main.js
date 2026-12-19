@@ -31,6 +31,11 @@
   }
 
   function restartAttempt() {
+    if (selectedLevel === 3 && lives > 1) {
+      lives -= 1;
+      game.respawnAtCheckpoint();
+      return;
+    }
     lives -= 1;
     if (lives <= 0) {
       states.set(States.GAME_OVER);
