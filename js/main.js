@@ -5,7 +5,9 @@
   const ctx = canvas.getContext("2d");
   const config = window.ChronicleRheostat.config;
   const Game = window.ChronicleRheostat.Game;
-  const game = new Game();
+  const InputManager = window.ChronicleRheostat.InputManager;
+  const input = new InputManager();
+  const game = new Game(input);
 
   let previousTime = performance.now();
   let fpsElapsed = 0;
@@ -27,6 +29,7 @@
 
     game.update(dt);
     game.render(ctx);
+    input.endFrame();
     requestAnimationFrame(frame);
   }
 
