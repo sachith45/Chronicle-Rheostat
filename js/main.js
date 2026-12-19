@@ -18,6 +18,7 @@
 
   let selectedLevel = 1;
   let unlocked = Save.loadUnlocked();
+  let lives = 3;
   let previousTime = performance.now();
   let fpsElapsed = 0;
   let fpsFrames = 0;
@@ -25,8 +26,17 @@
   function startLevel(level) {
     if (level > unlocked) return;
     selectedLevel = level;
-    game.restart();
-    states.set(States.PLAYING);
+    lives = 3;
+    if (game.loadLevel(level)) states.set(States.PLAYING);
+  }
+
+  function restartAttempt() {
+    lives -= 1;
+    if (lives <= 0) {
+      states.set(States.GAME_OVER);
+    } else {
+      game.resetLevel();
+    }
   }
 
   function background() {
@@ -66,7 +76,8 @@
     ui.text(ctx, "W, Up, or Space", 790, 330, 24, "#685640", "right");
     ui.text(ctx, "Pause", 410, 390, 26);
     ui.text(ctx, "Escape", 790, 390, 24, "#685640", "right");
-    ui.text(ctx, "Hold jump for greater height.", 640, 470, 20, "#685640", "center");
+    ui.text(ctx, "Restart Game Over", 410, 430, 26);
+    ui.text(ctx, "R", 790, 430, 24, "#685640", "right");
     menuButton("Back", 570, () => states.set(States.MAIN_MENU));
   }
 
@@ -74,11 +85,8 @@
     background();
     ui.manuscriptBorder(ctx);
     heading("Level Select");
-    const cards = [];
     for (let i = 0; i < 5; i++) {
-      cards.push({ x: 120 + i * 208, y: 250, width: 170, height: 230, level: i + 1 });
-    }
-    for (const card of cards) {
+      const card = { x: 120 + i * 208, y: 250, width: 170, height: 230, level: i + 1 };
       const enabled = card.level <= unlocked;
       ui.panel(ctx, card, enabled ? "rgba(225,207,166,0.96)" : "rgba(150,142,128,0.85)");
       ui.text(ctx, `I`.repeat(card.level), card.x + card.width / 2, card.y + 35, 25, enabled ? "#352619" : "#777065", "center");
@@ -93,7 +101,7 @@
     ui.panel(ctx, { x: 390, y: 145, width: 500, height: 430 });
     ui.text(ctx, "Paused", 640, 210, 52, "#352619", "center");
     menuButton("Resume", 290, () => states.set(States.PLAYING));
-    menuButton("Restart", 370, () => { game.restart(); states.set(States.PLAYING); });
+    menuButton("Restart", 370, () => { lives = 3; game.resetLevel(); states.set(States.PLAYING); });
     menuButton("Main Menu", 450, () => states.set(States.MAIN_MENU));
   }
 
@@ -107,21 +115,58 @@
     menuButton("Main Menu", 460, () => states.set(States.MAIN_MENU));
   }
 
+  function placeholderHudBox(ctx, x, label) {
+    ctx.fillStyle = "rgba(240,222,182,0.82)";
+    ctx.fillRect(x, 72, 110, 42);
+    ctx.strokeStyle = "#59402c";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, 73, 108, 40);
+    ui.text(ctx, label, x + 55, 94, 13, "#685640", "center");
+  }
+
+  function renderHud() {
+    ctx.fillStyle = "rgba(53,38,25,0.88)";
+    ctx.fillRect(0, 0, config.width, 64);
+    ui.text(ctx, game.level.name, 24, 32, 22, "#eadcb9", "left");
+    ui.text(ctx, `Lives ${lives}`, 500, 32, 18, "#eadcb9", "left");
+    ui.text(ctx, `Ink ${Math.ceil(game.remainingTime())}`, 610, 32, 18, "#eadcb9", "left");
+
+    ctx.fillStyle = "#c9b98f";
+    ctx.fillRect(760, 23, 180, 18);
+    ctx.fillStyle = "#7d3027";
+    ctx.fillRect(760, 23, 180 * game.progress(), 18);
+    ctx.strokeStyle = "#eadcb9";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(760, 23, 180, 18);
+
+    const pause = { x: 1130, y: 12, width: 65, height: 40 };
+    const restart = { x: 1200, y: 12, width: 65, height: 40 };
+    if (ui.button(ctx, pause, "Pause", { font: "14px Georgia" }).clicked) states.set(States.PAUSED);
+    if (ui.button(ctx, restart, "Reset", { font: "14px Georgia" }).clicked) restartAttempt();
+
+    placeholderHudBox(ctx, 24, "Resistance");
+    placeholderHudBox(ctx, 140, "Conveyor");
+    placeholderHudBox(ctx, 256, "Sync");
+    placeholderHudBox(ctx, 372, "Ink Timer");
+  }
+
+  function completeLevel() {
+    if (selectedLevel >= 5) {
+      states.set(States.VICTORY);
+    } else {
+      unlocked = Math.max(unlocked, selectedLevel + 1);
+      Save.saveUnlocked(unlocked);
+      states.set(States.LEVEL_COMPLETE);
+    }
+  }
+
   function updatePlaying(dt) {
     game.update(dt);
-    const status = game.player.x > config.levelWidth - 75 ? "complete" :
-      game.player.y > config.levelHeight + 200 ? "gameover" : null;
-    if (status === "complete") {
-      if (selectedLevel >= 5) {
-        states.set(States.VICTORY);
-      } else {
-        unlocked = Math.max(unlocked, selectedLevel + 1);
-        Save.saveUnlocked(unlocked);
-        states.set(States.LEVEL_COMPLETE);
-      }
-    } else if (status === "gameover") {
-      states.set(States.GAME_OVER);
+    if (game.touchesExit()) {
+      completeLevel();
+      return;
     }
+    if (game.remainingTime() <= 0 || game.isOutOfPlayArea()) restartAttempt();
   }
 
   function frame(currentTime) {
@@ -139,10 +184,14 @@
     ui.beginFrame();
     if (states.is(States.PLAYING) && input.isPressed("Escape")) states.set(States.PAUSED);
     if (states.is(States.PAUSED) && input.isPressed("Escape")) states.set(States.PLAYING);
+    if (states.is(States.GAME_OVER) && input.isPressed("KeyR")) startLevel(selectedLevel);
 
     if (states.is(States.PLAYING)) {
       updatePlaying(dt);
-      if (states.is(States.PLAYING)) game.render(ctx);
+      if (states.is(States.PLAYING)) {
+        game.render(ctx);
+        renderHud();
+      }
     } else if (states.is(States.PAUSED)) {
       game.render(ctx);
       ctx.fillStyle = "rgba(43,24,15,0.55)";
@@ -160,8 +209,8 @@
         action: () => startLevel(Math.min(selectedLevel + 1, 5))
       });
     } else if (states.is(States.GAME_OVER)) {
-      renderResult("The Page Falls", "The scribe has lost the path.", {
-        label: "Retry",
+      renderResult("The Page Falls", "No attempts remain. Press R or restart.", {
+        label: "Restart",
         action: () => startLevel(selectedLevel)
       });
     } else if (states.is(States.VICTORY)) {

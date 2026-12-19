@@ -6,30 +6,21 @@
       this.input = input;
       this.elapsedSeconds = 0;
       this.fps = 0;
-      this.floorY = 620;
       const config = window.ChronicleRheostat.config;
-      const Platform = window.ChronicleRheostat.Platform;
       const Camera = window.ChronicleRheostat.Camera;
       const Player = window.ChronicleRheostat.Player;
-      this.player = new Player(611, this.floorY);
-      this.platforms = [
-        new Platform(0, this.floorY, 700, 100, "solid"),
-        new Platform(820, this.floorY, 680, 100, "solid"),
-        new Platform(1620, this.floorY, 940, 100, "solid"),
-        new Platform(520, 500, 220, 24, "solid"),
-        new Platform(820, 410, 64, 210, "solid"),
-        new Platform(1060, 525, 230, 18, "one-way"),
-        new Platform(1380, 470, 220, 24, "solid"),
-        new Platform(1680, 380, 64, 240, "solid"),
-        new Platform(1840, 500, 230, 18, "one-way"),
-        new Platform(2150, 420, 240, 24, "solid")
-      ];
+      const LevelLoader = window.ChronicleRheostat.LevelLoader;
+      this.loader = new LevelLoader();
+      this.level = null;
+      this.player = null;
       this.camera = new Camera(config.width, config.height, config.levelWidth, config.levelHeight);
+      this.Platform = window.ChronicleRheostat.Platform;
+      this.Player = Player;
     }
 
     update(dt) {
       this.elapsedSeconds += dt;
-      this.player.update(dt, this.input, this.platforms);
+      this.player.update(dt, this.input, this.level.platforms);
       this.camera.follow(this.player, dt);
     }
 
@@ -37,14 +28,63 @@
       this.fps = fps;
     }
 
+    loadLevel(id) {
+      this.level = this.loader.load(id);
+      if (!this.level) return false;
+      if (!this.player) this.player = new this.Player(this.level.spawn.x, this.level.spawn.y + 96);
+      this.elapsedSeconds = 0;
+      this.restart();
+      return true;
+    }
+
+    resetLevel() {
+      this.level = this.loader.reset();
+      this.elapsedSeconds = 0;
+      this.restart();
+    }
+
+    unloadLevel() {
+      this.loader.unload();
+      this.level = null;
+    }
+
     restart() {
-      this.player.x = 611;
-      this.player.y = this.floorY - this.player.height;
+      if (!this.level) return;
+      this.player.x = this.level.spawn.x;
+      this.player.y = this.level.spawn.y;
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.grounded = true;
       this.camera.x = 0;
       this.camera.y = 0;
+    }
+
+    touchesExit() {
+      if (!this.level) return false;
+      const exit = this.level.exit;
+      return this.player.x < exit.x + exit.width &&
+        this.player.x + this.player.width > exit.x &&
+        this.player.y < exit.y + exit.height &&
+        this.player.y + this.player.height > exit.y;
+    }
+
+    isOutOfPlayArea() {
+      if (!this.level) return false;
+      return this.player.y > this.level.worldHeight + 200 ||
+        this.player.x + this.player.width < -100 ||
+        this.player.x > this.level.worldWidth + 100;
+    }
+
+    remainingTime() {
+      if (!this.level) return 0;
+      return Math.max(0, this.level.timeLimit - this.elapsedSeconds);
+    }
+
+    progress() {
+      if (!this.level) return 0;
+      const start = this.level.spawn.x;
+      const end = this.level.exit.x;
+      return Math.max(0, Math.min(1, (this.player.x - start) / (end - start)));
     }
 
     render(ctx) {
@@ -55,9 +95,10 @@
 
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-      for (const platform of this.platforms) {
+      for (const platform of this.level.platforms) {
         platform.render(ctx);
       }
+      this.renderExit(ctx);
       this.player.render(ctx);
       ctx.restore();
 
@@ -66,6 +107,28 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderExit(ctx) {
+      const exit = this.level.exit;
+      ctx.fillStyle = "#7a5a39";
+      ctx.fillRect(exit.x - 8, exit.y - 10, exit.width + 16, exit.height + 10);
+      ctx.strokeStyle = "#39291d";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(exit.x - 5, exit.y - 7, exit.width + 10, exit.height + 7);
+      ctx.fillStyle = "#d2b879";
+      ctx.beginPath();
+      ctx.moveTo(exit.x + exit.width / 2, exit.y - 24);
+      ctx.lineTo(exit.x + exit.width + 8, exit.y);
+      ctx.lineTo(exit.x - 8, exit.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#39291d";
+      ctx.stroke();
+      ctx.fillStyle = "#39291d";
+      ctx.beginPath();
+      ctx.arc(exit.x + exit.width - 14, exit.y + exit.height * 0.58, 4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
