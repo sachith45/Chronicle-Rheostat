@@ -20,7 +20,22 @@
 
     update(dt) {
       this.elapsedSeconds += dt;
-      this.player.update(dt, this.input, this.level.platforms);
+      for (const conveyor of this.conveyors()) {
+        const rheostat = this.rheostats().find((item) => item.id === conveyor.rheostatId);
+        if (rheostat) conveyor.setResistance(rheostat.value);
+        conveyor.update(dt);
+      }
+
+      let carryX = 0;
+      for (const conveyor of this.conveyors()) {
+        const feetY = this.player.y + this.player.height;
+        if (this.player.grounded && feetY >= conveyor.y - 3 && feetY <= conveyor.y + 12 &&
+          this.player.x + this.player.width > conveyor.x &&
+          this.player.x < conveyor.x + conveyor.width) {
+          carryX = conveyor.speed();
+        }
+      }
+      this.player.update(dt, this.input, [...this.level.platforms, ...this.conveyors()], carryX);
       this.camera.follow(this.player, dt);
     }
 
@@ -91,8 +106,21 @@
       return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Rheostat) : [];
     }
 
+    conveyors() {
+      return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Conveyor) : [];
+    }
+
     selectedRheostat() {
       return this.rheostats().find((item) => item.selected) || null;
+    }
+
+    touchesHazard() {
+      if (!this.level) return false;
+      return (this.level.hazards || []).some((hazard) =>
+        this.player.x < hazard.x + hazard.width &&
+        this.player.x + this.player.width > hazard.x &&
+        this.player.y < hazard.y + hazard.height &&
+        this.player.y + this.player.height > hazard.y);
     }
 
     render(ctx) {
@@ -106,6 +134,8 @@
       for (const platform of this.level.platforms) {
         platform.render(ctx);
       }
+      for (const conveyor of this.conveyors()) conveyor.render(ctx);
+      this.renderHazards(ctx);
       this.renderExit(ctx);
       for (const rheostat of this.rheostats()) rheostat.render(ctx);
       this.player.render(ctx);
@@ -116,6 +146,22 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderHazards(ctx) {
+      for (const hazard of this.level.hazards || []) {
+        ctx.fillStyle = "#2b2421";
+        ctx.beginPath();
+        const count = Math.max(2, Math.floor(hazard.width / 24));
+        const step = hazard.width / count;
+        ctx.moveTo(hazard.x, hazard.y + hazard.height);
+        for (let i = 0; i < count; i++) {
+          ctx.lineTo(hazard.x + i * step + step / 2, hazard.y);
+          ctx.lineTo(hazard.x + (i + 1) * step, hazard.y + hazard.height);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     renderExit(ctx) {

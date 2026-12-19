@@ -2,7 +2,7 @@
   "use strict";
 
   class Conveyor {
-    constructor(id, x, y, width, height = 30, options = {}) {
+    constructor(id = "conveyor", x = 0, y = 620, width = 200, height = 30, options = {}) {
       this.id = id;
       this.x = x;
       this.y = y;

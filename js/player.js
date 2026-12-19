@@ -17,7 +17,7 @@
       this.floorY = floorY;
     }
 
-    update(dt, input, platforms) {
+    update(dt, input, platforms, carryX = 0) {
       const move = (input.actionDown("right") ? 1 : 0) - (input.actionDown("left") ? 1 : 0);
       const acceleration = 1700;
       const maxSpeed = 300;
@@ -50,7 +50,7 @@
         this.previousY = this.y;
         this.vy += gravity * step;
 
-        this.x += this.vx * step;
+        this.x += (this.vx + carryX) * step;
         if (this.x < 0) {
           this.x = 0;
           this.vx = 0;
