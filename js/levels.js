@@ -133,7 +133,41 @@
         { x: 1500, y: 410, text: "The final gate opens only at the golden combination." }
       ]
     }),
-    level(4, "The Synchronized Leaf", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 120, platforms: ledges, mechanisms: [{ type: "sync", status: "pending" }, { type: "rheostat", id: "r4", x: 1780, y: 570, value: 40 }] }),
+    level(4, "The Fading Margins", {
+      spawn: { x: 100, y: 524 },
+      exit: { x: 2480, y: 536, width: 70, height: 84 },
+      timeLimit: 105,
+      platforms: [
+        { x: 0, y: 620, width: 520, height: 100, type: "solid" },
+        { x: 720, y: 620, width: 450, height: 100, type: "solid" },
+        { x: 1380, y: 620, width: 1180, height: 100, type: "solid" }
+      ],
+      mechanisms: [
+        { type: "rheostat", id: "r1", x: 350, y: 570, value: 35 },
+        { type: "rheostat", id: "r2", x: 1050, y: 570, value: 50 },
+        { type: "rheostat", id: "r3", x: 1680, y: 570, value: 65 },
+        { type: "conveyor", id: "c1", x: 520, y: 590, width: 200, height: 30, direction: 1, maxSpeed: 170, rheostatId: "r1" },
+        { type: "conveyor", id: "c2", x: 1170, y: 590, width: 210, height: 30, direction: -1, maxSpeed: 170, rheostatId: "r2" },
+        { type: "conveyor", id: "c3", x: 1320, y: 590, width: 60, height: 30, direction: 1, maxSpeed: 170, rheostatId: "r3" },
+        { type: "gear", id: "g1", x: 730, y: 300, radius: 46, teeth: 20, rheostatId: "r1", neighbors: ["g2"] },
+        { type: "gear", id: "g2", x: 850, y: 300, radius: 36, teeth: 16, rheostatId: "r2", neighbors: ["g1", "g3"] },
+        { type: "gear", id: "g3", x: 960, y: 300, radius: 50, teeth: 22, rheostatId: "r3", neighbors: ["g2"] }
+      ],
+      inkPlatforms: [
+        { id: "ink1", x: 520, y: 555, width: 200, height: 24, fadeTime: 7, reappearTime: 5 },
+        { id: "ink2", x: 1170, y: 555, width: 210, height: 24, fadeTime: 6, reappearTime: 4 },
+        { id: "ink3", x: 1320, y: 555, width: 60, height: 24, fadeTime: 5, reappearTime: 3 }
+      ],
+      pendulums: [
+        { x: 900, y: 330, length: 190, radius: 24, speed: 1.25, phase: 0 },
+        { x: 1800, y: 300, length: 220, radius: 28, speed: 1.05, phase: 1.4 }
+      ],
+      resistanceChecks: [
+        { rheostatId: "r1", min: 30, max: 40 },
+        { rheostatId: "r2", min: 45, max: 55 },
+        { rheostatId: "r3", min: 60, max: 70 }
+      ]
+    }),
     level(5, "Final Illuminations", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 130, platforms: ledges, mechanisms: [{ type: "ink", remaining: null }, { type: "rheostat", id: "r5", x: 2050, y: 570, value: 75 }] })
   ];
 
@@ -153,6 +187,7 @@
       const GearGraph = window.ChronicleRheostat.GearGraph;
       const MovingPlatform = window.ChronicleRheostat.MovingPlatform;
       const PuzzleRing = window.ChronicleRheostat.PuzzleRing;
+      const InkPlatform = window.ChronicleRheostat.InkPlatform;
       this.activeConfig = config;
       const mechanisms = (config.mechanisms || []).map((item) => {
         if (item.type === "rheostat") return new Rheostat(item.id, item.x, item.y, item.value);
@@ -168,6 +203,8 @@
         movingBlocks: (config.movingBlocks || []).map((item) => ({ ...item })),
         movingPlatforms: (config.movingPlatforms || []).map((item) =>
           new MovingPlatform(item.id, item.x, item.y, item.width, item.height, item.axis, item.range, item.speed)),
+        inkPlatforms: (config.inkPlatforms || []).map((item) =>
+          new InkPlatform(item.id, item.x, item.y, item.width, item.height, item)),
         gearGraph: new GearGraph(mechanisms.filter((item) => item instanceof Gear))
       };
       return this.active;
