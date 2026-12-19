@@ -7,6 +7,8 @@
       this.height = 96;
       this.x = x;
       this.y = floorY - this.height;
+      this.previousY = this.y;
+      this.previousX = this.x;
       this.vx = 0;
       this.vy = 0;
       this.facing = 1;
@@ -15,7 +17,7 @@
       this.floorY = floorY;
     }
 
-    update(dt, input) {
+    update(dt, input, platforms) {
       const move = (input.actionDown("right") ? 1 : 0) - (input.actionDown("left") ? 1 : 0);
       const acceleration = 1700;
       const maxSpeed = 300;
@@ -38,26 +40,29 @@
 
       const gravity = input.actionDown("jump") && this.vy < 0 ? 950 : 1700;
       if (!input.actionDown("jump") && this.vy < -150) this.vy += 1000 * dt;
-      this.vy += gravity * dt;
+      const Physics = window.ChronicleRheostat.Physics;
+      const config = window.ChronicleRheostat.config;
+      const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+      const step = dt / steps;
 
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
+      for (let i = 0; i < steps; i++) {
+        this.previousX = this.x;
+        this.previousY = this.y;
+        this.vy += gravity * step;
 
-      if (this.x < 0) {
-        this.x = 0;
-        this.vx = 0;
-      }
-      if (this.x + this.width > 1280) {
-        this.x = 1280 - this.width;
-        this.vx = 0;
-      }
+        this.x += this.vx * step;
+        if (this.x < 0) {
+          this.x = 0;
+          this.vx = 0;
+        }
+        if (this.x + this.width > config.levelWidth) {
+          this.x = config.levelWidth - this.width;
+          this.vx = 0;
+        }
+        Physics.resolveHorizontal(this, platforms);
 
-      if (this.y + this.height >= this.floorY) {
-        this.y = this.floorY - this.height;
-        this.vy = 0;
-        this.grounded = true;
-      } else {
-        this.grounded = false;
+        this.y += this.vy * step;
+        Physics.resolveVertical(this, platforms);
       }
 
       if (this.grounded && Math.abs(this.vx) > 5) {
