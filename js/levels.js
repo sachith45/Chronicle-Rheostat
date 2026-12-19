@@ -71,7 +71,17 @@
         { type: "conveyor", id: "c1", x: 250, y: 590, width: 650, height: 30, direction: 1, maxSpeed: 180, rheostatId: "r1" },
         { type: "conveyor", id: "c2", x: 1450, y: 590, width: 650, height: 30, direction: 1, maxSpeed: 180, rheostatId: "r2" },
         { type: "gear", id: "g1", x: 980, y: 280, radius: 55, teeth: 24, rheostatId: "r1", neighbors: ["g2"] },
-        { type: "gear", id: "g2", x: 1120, y: 280, radius: 42, teeth: 18, neighbors: ["g1"] }
+        { type: "gear", id: "g2", x: 1120, y: 280, radius: 42, teeth: 18, neighbors: ["g1"] },
+        { type: "ring", id: "ring1", x: 1050, y: 420, radius: 90, gearId: "g1", gapSize: 1.05 },
+        { type: "ring", id: "ring2", x: 1050, y: 420, radius: 62, gearId: "g2", gapSize: 1.05 }
+      ],
+      resistanceChecks: [
+        { rheostatId: "r1", min: 30, max: 45 },
+        { rheostatId: "r2", min: 55, max: 70 }
+      ],
+      movingPlatforms: [
+        { id: "mp1", x: 1280, y: 540, width: 180, height: 24, axis: "horizontal", range: 120, speed: 0.8 },
+        { id: "mp2", x: 1900, y: 560, width: 140, height: 24, axis: "vertical", range: 90, speed: 0.65 }
       ],
       hazards: [
         { x: 2250, y: 588, width: 90, height: 32 }
@@ -100,11 +110,14 @@
       const Conveyor = window.ChronicleRheostat.Conveyor;
       const Gear = window.ChronicleRheostat.Gear;
       const GearGraph = window.ChronicleRheostat.GearGraph;
+      const MovingPlatform = window.ChronicleRheostat.MovingPlatform;
+      const PuzzleRing = window.ChronicleRheostat.PuzzleRing;
       this.activeConfig = config;
       const mechanisms = (config.mechanisms || []).map((item) => {
         if (item.type === "rheostat") return new Rheostat(item.id, item.x, item.y, item.value);
         if (item.type === "conveyor") return new Conveyor(item.id, item.x, item.y, item.width, item.height, item);
         if (item.type === "gear") return new Gear(item.id, item.x, item.y, item.radius, item.teeth, item);
+        if (item.type === "ring") return new PuzzleRing(item.id, item.x, item.y, item.radius, item.gearId, item.gapSize);
         return { ...item };
       });
       this.active = {
@@ -112,6 +125,8 @@
         platforms: config.platforms.map((item) => new Platform(item.x, item.y, item.width, item.height, item.type)),
         mechanisms,
         movingBlocks: (config.movingBlocks || []).map((item) => ({ ...item })),
+        movingPlatforms: (config.movingPlatforms || []).map((item) =>
+          new MovingPlatform(item.id, item.x, item.y, item.width, item.height, item.axis, item.range, item.speed)),
         gearGraph: new GearGraph(mechanisms.filter((item) => item instanceof Gear))
       };
       return this.active;

@@ -36,6 +36,7 @@
       if (input.actionPressed("jump") && this.grounded) {
         this.vy = -520;
         this.grounded = false;
+        if (carryX) this.vx += carryX;
       }
 
       const gravity = input.actionDown("jump") && this.vy < 0 ? 950 : 1700;

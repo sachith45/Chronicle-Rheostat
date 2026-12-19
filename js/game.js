@@ -29,6 +29,31 @@
         gearGraph.update(dt, drivenRheostat);
       }
 
+      for (const ring of this.rings()) {
+        const gear = this.gears().find((item) => item.id === ring.gearId);
+        ring.update(dt, gear);
+      }
+
+      for (const platform of this.movingPlatforms()) platform.update(dt, this.elapsedSeconds);
+
+      for (const platform of this.movingPlatforms()) {
+        const overlaps = this.player.x < platform.x + platform.width &&
+          this.player.x + this.player.width > platform.x &&
+          this.player.y < platform.y + platform.height &&
+          this.player.y + this.player.height > platform.y;
+        if (overlaps) {
+          this.player.x = Math.max(0, Math.min(this.level.worldWidth - this.player.width,
+            this.player.x + platform.deltaX()));
+          this.player.y = Math.max(-200, this.player.y + platform.deltaY());
+        }
+      }
+
+      const resistanceChecks = (this.level.resistanceChecks || []).every((check) => {
+        const rheostat = this.rheostats().find((item) => item.id === check.rheostatId);
+        return rheostat && rheostat.value >= check.min && rheostat.value <= check.max;
+      });
+      this.resistanceCombinationMet = resistanceChecks;
+
       const connectedGear = gearGraph && gearGraph.gears.find((gear) => gear.id === "g2");
       const gearMomentum = connectedGear ? Math.min(1, Math.abs(connectedGear.angularVelocity) / 3.2) : 0;
       for (const conveyor of this.conveyors()) {
@@ -63,6 +88,16 @@
       }
 
       let carryX = 0;
+      let carryY = 0;
+      for (const platform of this.movingPlatforms()) {
+        const feetY = this.player.y + this.player.height;
+        if (this.player.grounded && feetY >= platform.y - 3 && feetY <= platform.y + 12 &&
+          this.player.x + this.player.width > platform.x &&
+          this.player.x < platform.x + platform.width) {
+          carryX = platform.deltaX() / dt;
+          carryY = platform.deltaY() / dt;
+        }
+      }
       for (const conveyor of this.conveyors()) {
         const feetY = this.player.y + this.player.height;
         if (this.player.grounded && feetY >= conveyor.y - 3 && feetY <= conveyor.y + 12 &&
@@ -71,7 +106,7 @@
           carryX = conveyor.speed();
         }
       }
-      this.player.update(dt, this.input, [...this.level.platforms, ...this.conveyors()], carryX);
+      this.player.update(dt, this.input, [...this.level.platforms, ...this.conveyors(), ...this.movingPlatforms()], carryX);
       this.camera.follow(this.player, dt);
     }
 
@@ -150,6 +185,14 @@
       return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Gear) : [];
     }
 
+    rings() {
+      return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.PuzzleRing) : [];
+    }
+
+    movingPlatforms() {
+      return this.level ? (this.level.movingPlatforms || []) : [];
+    }
+
     syncStatus() {
       if (!this.level || !this.level.gearGraph || !this.level.gearGraph.gears.length) return true;
       if (!this.level.gearGraph.synced) return false;
@@ -186,6 +229,8 @@
       }
       for (const conveyor of this.conveyors()) conveyor.render(ctx);
       for (const gear of this.gears()) gear.render(ctx);
+      for (const ring of this.rings()) ring.render(ctx);
+      for (const platform of this.movingPlatforms()) platform.render(ctx);
       this.renderMovingBlocks(ctx);
       this.renderHazards(ctx);
       this.renderExit(ctx);
