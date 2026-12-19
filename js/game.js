@@ -87,6 +87,14 @@
       return Math.max(0, Math.min(1, (this.player.x - start) / (end - start)));
     }
 
+    rheostats() {
+      return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Rheostat) : [];
+    }
+
+    selectedRheostat() {
+      return this.rheostats().find((item) => item.selected) || null;
+    }
+
     render(ctx) {
       const config = window.ChronicleRheostat.config;
 
@@ -99,6 +107,7 @@
         platform.render(ctx);
       }
       this.renderExit(ctx);
+      for (const rheostat of this.rheostats()) rheostat.render(ctx);
       this.player.render(ctx);
       ctx.restore();
 

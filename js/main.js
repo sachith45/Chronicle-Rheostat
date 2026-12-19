@@ -78,6 +78,7 @@
     ui.text(ctx, "Escape", 790, 390, 24, "#685640", "right");
     ui.text(ctx, "Restart Game Over", 410, 430, 26);
     ui.text(ctx, "R", 790, 430, 24, "#685640", "right");
+    ui.text(ctx, "Near rheostat: E select, Q/R adjust.", 640, 500, 18, "#685640", "center");
     menuButton("Back", 570, () => states.set(States.MAIN_MENU));
   }
 
@@ -144,7 +145,8 @@
     if (ui.button(ctx, pause, "Pause", { font: "14px Georgia" }).clicked) states.set(States.PAUSED);
     if (ui.button(ctx, restart, "Reset", { font: "14px Georgia" }).clicked) restartAttempt();
 
-    placeholderHudBox(ctx, 24, "Resistance");
+    const selected = game.selectedRheostat();
+    placeholderHudBox(ctx, 24, selected ? `Resistance ${Math.round(selected.value)}%` : "Resistance --");
     placeholderHudBox(ctx, 140, "Conveyor");
     placeholderHudBox(ctx, 256, "Sync");
     placeholderHudBox(ctx, 372, "Ink Timer");
@@ -161,6 +163,31 @@
   }
 
   function updatePlaying(dt) {
+    const worldX = ui.pointer.x + game.camera.x;
+    const worldY = ui.pointer.y + game.camera.y;
+    for (const rheostat of game.rheostats()) {
+      rheostat.handlePointer(worldX, worldY, ui.pointer.down, ui.pointer.clicked);
+      if (ui.pointer.clicked && rheostat.hitTest(worldX, worldY)) {
+        for (const other of game.rheostats()) other.selected = other === rheostat;
+      }
+    }
+
+    if (input.isPressed("KeyE")) {
+      const nearby = game.rheostats()
+        .map((rheostat) => ({ rheostat, distance: Math.hypot(rheostat.x - (game.player.x + game.player.width / 2), rheostat.y - (game.player.y + game.player.height / 2)) }))
+        .filter((entry) => entry.distance < 180)
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (nearby) {
+        for (const rheostat of game.rheostats()) rheostat.selected = rheostat === nearby.rheostat;
+      }
+    }
+
+    const selected = game.selectedRheostat();
+    if (selected) {
+      if (input.isPressed("KeyQ")) selected.adjust(-5);
+      if (input.isPressed("KeyR")) selected.adjust(5);
+    }
+
     game.update(dt);
     if (game.touchesExit()) {
       completeLevel();
