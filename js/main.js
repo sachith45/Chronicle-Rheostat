@@ -22,6 +22,8 @@
   let previousTime = performance.now();
   let fpsElapsed = 0;
   let fpsFrames = 0;
+  let previousState = states.state;
+  let screenFade = 0;
 
   function startLevel(level) {
     if (level > unlocked) return;
@@ -31,6 +33,7 @@
   }
 
   function restartAttempt() {
+    game.effects.fail();
     if (selectedLevel === 3 && lives > 1) {
       lives -= 1;
       game.respawnAtCheckpoint();
@@ -227,6 +230,13 @@
       fpsFrames = 0;
     }
 
+    if (previousState !== states.state) {
+      screenFade = 1;
+      previousState = states.state;
+    } else {
+      screenFade = Math.max(0, screenFade - dt * 2.8);
+    }
+
     ui.beginFrame();
     if (states.is(States.PLAYING) && input.isPressed("Escape")) states.set(States.PAUSED);
     if (states.is(States.PAUSED) && input.isPressed("Escape")) states.set(States.PLAYING);
@@ -264,6 +274,11 @@
         label: "Play Again",
         action: () => startLevel(1)
       });
+    }
+
+    if (screenFade > 0) {
+      ctx.fillStyle = `rgba(43,24,15,${screenFade * 0.72})`;
+      ctx.fillRect(0, 0, config.width, config.height);
     }
 
     input.endFrame();

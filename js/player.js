@@ -15,6 +15,8 @@
       this.grounded = true;
       this.walkPhase = 0;
       this.floorY = floorY;
+      this.lastGrounded = true;
+      this.squash = 0;
     }
 
     update(dt, input, platforms, carryX = 0) {
@@ -69,6 +71,9 @@
       if (this.grounded && Math.abs(this.vx) > 5) {
         this.walkPhase += dt * (5 + Math.abs(this.vx) / 55);
       }
+      if (this.grounded && !this.lastGrounded) this.squash = 0.18;
+      this.squash = Math.max(0, this.squash - dt * 0.7);
+      this.lastGrounded = this.grounded;
     }
 
     render(ctx) {
@@ -80,6 +85,7 @@
       ctx.translate(Math.round(this.x + this.width / 2), Math.round(this.y + this.height + walkBob));
       ctx.scale(this.facing, 1);
       ctx.rotate(jumpLean * Math.PI / 180);
+      ctx.scale(1 + this.squash * 0.55, 1 - this.squash);
 
       ctx.lineCap = "round";
       ctx.lineJoin = "round";

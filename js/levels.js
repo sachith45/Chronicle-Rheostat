@@ -36,6 +36,9 @@
     { x: 2060, y: 500, width: 220, height: 24, type: "solid" }
   ];
 
+  // Balance pass: moving speed and pressure rise gradually from the tutorial
+  // lane (220 px/s) to divided lanes (180 px/s), controlled contraption timing,
+  // fading margins (170 px/s with 105s), and the final sequence (140 px/s).
   const Levels = [
     level(1, "The Forgotten Manuscript", {
       spawn: { x: 120, y: 524 },

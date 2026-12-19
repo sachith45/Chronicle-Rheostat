@@ -20,6 +20,7 @@
       this.effects = new Effects();
       this.texture = this.makeTexture(config.width, config.height);
       this.previousGrounded = true;
+      this.previousGearSync = false;
     }
 
     update(dt) {
@@ -32,6 +33,8 @@
           ? this.rheostats().find((rheostat) => rheostat.id === drivenGear.rheostatId)
           : null;
         gearGraph.update(dt, drivenRheostat);
+        if (gearGraph.synced && !this.previousGearSync) this.effects.syncPulse();
+        this.previousGearSync = gearGraph.synced;
       }
 
       for (const platform of this.inkPlatforms()) platform.update(dt);
@@ -218,8 +221,11 @@
 
     resetLevel() {
       this.level = this.loader.reset();
+      this.checkpoint = null;
+      this.finalPathOpen = false;
       this.elapsedSeconds = 0;
       this.restart();
+      this.previousGrounded = true;
     }
 
     unloadLevel() {
@@ -316,11 +322,11 @@
     render(ctx) {
       const config = window.ChronicleRheostat.config;
 
-      ctx.fillStyle = config.parchment;
-      ctx.fillRect(0, 0, config.width, config.height);
+      ctx.drawImage(this.texture, 0, 0);
 
       ctx.save();
-      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      const shake = this.effects.offset();
+      ctx.translate(shake.x - Math.round(this.camera.x), shake.y - Math.round(this.camera.y));
       for (const platform of this.level.platforms) {
         platform.render(ctx);
       }
@@ -339,6 +345,7 @@
       for (const rheostat of this.rheostats()) rheostat.render(ctx);
       this.player.render(ctx);
       ctx.restore();
+      this.effects.render(ctx);
 
       ctx.fillStyle = "rgba(53, 38, 25, 0.88)";
       ctx.font = "16px monospace";
