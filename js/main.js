@@ -152,7 +152,8 @@
     const conveyors = game.conveyors();
     const conveyorSpeed = conveyors.length ? conveyors.map((item) => Math.abs(item.speed())).reduce((a, b) => a + b, 0) / conveyors.length : 0;
     placeholderHudBox(ctx, 140, `Conveyor ${Math.round(conveyorSpeed)}`);
-    placeholderHudBox(ctx, 256, game.syncStatus() ? "SYNCED" : "OUT OF SYNC");
+    const ringsAligned = !game.rings().length || (game.resistanceCombinationMet && game.rings().every((ring) => ring.aligned));
+    placeholderHudBox(ctx, 256, ringsAligned ? "SYNCED" : "OUT OF SYNC");
     placeholderHudBox(ctx, 372, remaining == null ? "Untimed" : `${Math.ceil(remaining)}s`);
   }
 
