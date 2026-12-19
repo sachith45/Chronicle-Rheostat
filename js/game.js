@@ -13,7 +13,9 @@
       const Player = window.ChronicleRheostat.Player;
       this.player = new Player(611, this.floorY);
       this.platforms = [
-        new Platform(0, this.floorY, config.levelWidth, 100, "solid"),
+        new Platform(0, this.floorY, 700, 100, "solid"),
+        new Platform(820, this.floorY, 680, 100, "solid"),
+        new Platform(1620, this.floorY, 940, 100, "solid"),
         new Platform(520, 500, 220, 24, "solid"),
         new Platform(820, 410, 64, 210, "solid"),
         new Platform(1060, 525, 230, 18, "one-way"),
