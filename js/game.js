@@ -76,6 +76,12 @@
         this.rings().every((ring) => ring.aligned)) {
         this.finalPathOpen = true;
       }
+      if (this.level.id === 3 && !this.finalPathOpen && this.level.finalPath &&
+        this.player.x + this.player.width > this.level.finalPath.x &&
+        this.player.x < this.level.finalPath.x + this.level.finalPath.width) {
+        this.player.x = this.level.finalPath.x - this.player.width;
+        this.player.vx = 0;
+      }
 
       const connectedGear = gearGraph && gearGraph.gears.find((gear) => gear.id === "g2");
       const gearMomentum = connectedGear ? Math.min(1, Math.abs(connectedGear.angularVelocity) / 3.2) : 0;
@@ -267,6 +273,7 @@
       for (const platform of this.movingPlatforms()) platform.render(ctx);
       this.renderCheckpoints(ctx);
       this.renderFinalPath(ctx);
+      this.renderHints(ctx);
       this.renderMovingBlocks(ctx);
       this.renderHazards(ctx);
       this.renderExit(ctx);
@@ -279,6 +286,23 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderHints(ctx) {
+      for (const hint of this.level.hints || []) {
+        const padding = 18;
+        ctx.font = "16px Georgia";
+        const width = ctx.measureText(hint.text).width + padding * 2;
+        ctx.fillStyle = "rgba(238,220,178,0.72)";
+        ctx.fillRect(hint.x - padding, hint.y - 20, width, 40);
+        ctx.strokeStyle = "rgba(89,64,44,0.55)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(hint.x - padding + 1, hint.y - 19, width - 2, 38);
+        ctx.fillStyle = "#59402c";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(hint.text, hint.x, hint.y);
+      }
     }
 
     renderCheckpoints(ctx) {
