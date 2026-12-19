@@ -35,6 +35,16 @@
       this.fps = fps;
     }
 
+    restart() {
+      this.player.x = 611;
+      this.player.y = this.floorY - this.player.height;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.grounded = true;
+      this.camera.x = 0;
+      this.camera.y = 0;
+    }
+
     render(ctx) {
       const config = window.ChronicleRheostat.config;
 

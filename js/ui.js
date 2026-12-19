@@ -21,6 +21,10 @@
     }
 
     beginFrame() {
+      // Click state is consumed at the end of the frame.
+    }
+
+    endFrame() {
       this.pointer.clicked = false;
     }
 
