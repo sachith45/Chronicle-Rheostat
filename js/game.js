@@ -10,16 +10,21 @@
       const Camera = window.ChronicleRheostat.Camera;
       const Player = window.ChronicleRheostat.Player;
       const LevelLoader = window.ChronicleRheostat.LevelLoader;
+      const Effects = window.ChronicleRheostat.Effects;
       this.loader = new LevelLoader();
       this.level = null;
       this.player = null;
       this.camera = new Camera(config.width, config.height, config.levelWidth, config.levelHeight);
       this.Platform = window.ChronicleRheostat.Platform;
       this.Player = Player;
+      this.effects = new Effects();
+      this.texture = this.makeTexture(config.width, config.height);
+      this.previousGrounded = true;
     }
 
     update(dt) {
       this.elapsedSeconds += dt;
+      this.effects.update(dt);
       const gearGraph = this.level.gearGraph;
       if (gearGraph && gearGraph.gears.length) {
         const drivenGear = gearGraph.gears.find((gear) => gear.rheostatId);
@@ -160,7 +165,31 @@
       this.player.update(dt, this.input,
         [...this.level.platforms, ...this.conveyors(), ...this.movingPlatforms(), ...this.inkPlatforms()],
         carryX);
+      if (!this.previousGrounded && this.player.grounded) {
+        this.effects.burst(this.player.x + this.player.width / 2, this.player.y + this.player.height, "#352619", 10, 90);
+      }
+      this.previousGrounded = this.player.grounded;
       this.camera.follow(this.player, dt);
+    }
+
+    makeTexture(width, height) {
+      const texture = document.createElement("canvas");
+      texture.width = width;
+      texture.height = height;
+      const ctx = texture.getContext("2d");
+      ctx.fillStyle = "#d8c49a";
+      ctx.fillRect(0, 0, width, height);
+      let seed = 1337;
+      const random = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 5000; i++) {
+        const shade = random() > 0.5 ? "53,38,25" : "255,248,220";
+        ctx.fillStyle = `rgba(${shade},${0.018 + random() * 0.025})`;
+        ctx.fillRect(random() * width, random() * height, 1 + random() * 2, 1);
+      }
+      return texture;
     }
 
     respawnAtCheckpoint() {
