@@ -157,7 +157,9 @@
           carryX = conveyor.speed();
         }
       }
-      this.player.update(dt, this.input, [...this.level.platforms, ...this.conveyors(), ...this.movingPlatforms()], carryX);
+      this.player.update(dt, this.input,
+        [...this.level.platforms, ...this.conveyors(), ...this.movingPlatforms(), ...this.inkPlatforms()],
+        carryX);
       this.camera.follow(this.player, dt);
     }
 

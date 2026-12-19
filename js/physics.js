@@ -48,7 +48,7 @@
 
   function resolveHorizontal(entity, platforms) {
     for (const platform of platforms) {
-      if (platform.type !== "solid" || !overlaps(entity, platform)) continue;
+      if (platform.type !== "solid" || platform.solid === false || !overlaps(entity, platform)) continue;
 
       if (entity.vx > 0) entity.x = platform.x - entity.width;
       else if (entity.vx < 0) entity.x = platform.x + platform.width;
@@ -68,6 +68,7 @@
     entity.grounded = false;
 
     for (const platform of platforms) {
+      if (platform.solid === false) continue;
       if (!overlaps(entity, platform)) continue;
 
       if (entity.vy >= 0 && previousBottom <= platform.y + 2) {
