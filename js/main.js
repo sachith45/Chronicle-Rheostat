@@ -160,6 +160,14 @@
     const ringsAligned = !game.rings().length || (game.resistanceCombinationMet && game.rings().every((ring) => ring.aligned));
     placeholderHudBox(ctx, 256, ringsAligned ? "SYNCED" : "OUT OF SYNC");
     placeholderHudBox(ctx, 372, remaining == null ? "Untimed" : `${Math.ceil(remaining)}s`);
+
+    const nearestInk = game.inkPlatforms()
+      .map((platform) => ({ platform, distance: Math.abs(platform.x - game.player.x) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (nearestInk) {
+      const seconds = nearestInk.platform.remaining();
+      placeholderHudBox(ctx, 488, nearestInk.platform.solid ? `Ink ${seconds.toFixed(1)}s` : "Ink restored");
+    }
   }
 
   function completeLevel() {
@@ -204,7 +212,7 @@
       return;
     }
     if ((game.remainingTime() != null && game.remainingTime() <= 0) ||
-      game.isOutOfPlayArea() || game.touchesHazard()) restartAttempt();
+      game.isOutOfPlayArea() || game.touchesHazard() || game.touchesPendulum()) restartAttempt();
   }
 
   function frame(currentTime) {
