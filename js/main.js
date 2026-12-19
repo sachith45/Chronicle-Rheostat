@@ -130,7 +130,9 @@
     ctx.fillRect(0, 0, config.width, 64);
     ui.text(ctx, game.level.name, 24, 32, 22, "#eadcb9", "left");
     ui.text(ctx, `Lives ${lives}`, 500, 32, 18, "#eadcb9", "left");
-    ui.text(ctx, `Ink ${Math.ceil(game.remainingTime())}`, 610, 32, 18, "#eadcb9", "left");
+    const remaining = game.remainingTime();
+    const timerText = remaining == null ? "Untimed" : `${Math.ceil(remaining)}s`;
+    ui.text(ctx, `Ink ${timerText}`, 610, 32, 18, remaining != null && remaining <= 10 ? "#df654f" : "#eadcb9", "left");
 
     ctx.fillStyle = "#c9b98f";
     ctx.fillRect(760, 23, 180, 18);
@@ -147,9 +149,11 @@
 
     const selected = game.selectedRheostat();
     placeholderHudBox(ctx, 24, selected ? `Resistance ${Math.round(selected.value)}%` : "Resistance --");
-    placeholderHudBox(ctx, 140, "Conveyor");
-    placeholderHudBox(ctx, 256, "Sync");
-    placeholderHudBox(ctx, 372, "Ink Timer");
+    const conveyors = game.conveyors();
+    const conveyorSpeed = conveyors.length ? conveyors.map((item) => Math.abs(item.speed())).reduce((a, b) => a + b, 0) / conveyors.length : 0;
+    placeholderHudBox(ctx, 140, `Conveyor ${Math.round(conveyorSpeed)}`);
+    placeholderHudBox(ctx, 256, game.syncStatus() ? "SYNCED" : "OUT OF SYNC");
+    placeholderHudBox(ctx, 372, remaining == null ? "Untimed" : `${Math.ceil(remaining)}s`);
   }
 
   function completeLevel() {
@@ -193,7 +197,8 @@
       completeLevel();
       return;
     }
-    if (game.remainingTime() <= 0 || game.isOutOfPlayArea()) restartAttempt();
+    if ((game.remainingTime() != null && game.remainingTime() <= 0) ||
+      game.isOutOfPlayArea() || game.touchesHazard()) restartAttempt();
   }
 
   function frame(currentTime) {

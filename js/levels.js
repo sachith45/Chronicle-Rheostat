@@ -12,7 +12,8 @@
     mechanisms: extra.mechanisms || [],
     platforms: extra.platforms,
     hazards: extra.hazards || [],
-    hints: extra.hints || []
+    hints: extra.hints || [],
+    movingBlocks: extra.movingBlocks || []
   });
 
   const ledges = [
@@ -56,7 +57,30 @@
         { x: 1120, y: 410, text: "Slow the belt before crossing. Low resistance is fast." }
       ]
     }),
-    level(2, "The Marginal Walk", { spawn: { x: 120, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 100, platforms: ledges, mechanisms: [{ type: "conveyor", speed: 0 }, { type: "rheostat", id: "r2", x: 1200, y: 570, value: 50 }] }),
+    level(2, "The Divided Parchment", {
+      spawn: { x: 120, y: 524 },
+      exit: { x: 2480, y: 536, width: 70, height: 84 },
+      timeLimit: 75,
+      platforms: [
+        { x: 0, y: 620, width: 2560, height: 100, type: "solid" },
+        { x: 1180, y: 500, width: 180, height: 24, type: "solid" }
+      ],
+      mechanisms: [
+        { type: "rheostat", id: "r1", x: 420, y: 570, value: 35 },
+        { type: "rheostat", id: "r2", x: 1600, y: 570, value: 65 },
+        { type: "conveyor", id: "c1", x: 250, y: 590, width: 650, height: 30, direction: 1, maxSpeed: 180, rheostatId: "r1" },
+        { type: "conveyor", id: "c2", x: 1450, y: 590, width: 650, height: 30, direction: 1, maxSpeed: 180, rheostatId: "r2" },
+        { type: "gear", id: "g1", x: 980, y: 280, radius: 55, teeth: 24, rheostatId: "r1", neighbors: ["g2"] },
+        { type: "gear", id: "g2", x: 1120, y: 280, radius: 42, teeth: 18, neighbors: ["g1"] }
+      ],
+      hazards: [
+        { x: 2250, y: 588, width: 90, height: 32 }
+      ],
+      movingBlocks: [
+        { x: 1040, y: 560, width: 70, height: 60, baseX: 1040, range: 160, speed: 1.8, phase: 0 },
+        { x: 2180, y: 560, width: 70, height: 60, baseX: 2180, range: 120, speed: 1.5, phase: 1.2 }
+      ]
+    }),
     level(3, "Gilded Gaps", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 110, platforms: ledges, mechanisms: [{ type: "resistance", value: 0 }, { type: "rheostat", id: "r3", x: 1500, y: 570, value: 65 }] }),
     level(4, "The Synchronized Leaf", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 120, platforms: ledges, mechanisms: [{ type: "sync", status: "pending" }, { type: "rheostat", id: "r4", x: 1780, y: 570, value: 40 }] }),
     level(5, "Final Illuminations", { spawn: { x: 80, y: 524 }, exit: { x: 2480, y: 536, width: 70, height: 84 }, timeLimit: 130, platforms: ledges, mechanisms: [{ type: "ink", remaining: null }, { type: "rheostat", id: "r5", x: 2050, y: 570, value: 75 }] })
@@ -74,15 +98,21 @@
       const Platform = window.ChronicleRheostat.Platform;
       const Rheostat = window.ChronicleRheostat.Rheostat;
       const Conveyor = window.ChronicleRheostat.Conveyor;
+      const Gear = window.ChronicleRheostat.Gear;
+      const GearGraph = window.ChronicleRheostat.GearGraph;
       this.activeConfig = config;
+      const mechanisms = (config.mechanisms || []).map((item) => {
+        if (item.type === "rheostat") return new Rheostat(item.id, item.x, item.y, item.value);
+        if (item.type === "conveyor") return new Conveyor(item.id, item.x, item.y, item.width, item.height, item);
+        if (item.type === "gear") return new Gear(item.id, item.x, item.y, item.radius, item.teeth, item);
+        return { ...item };
+      });
       this.active = {
         ...config,
         platforms: config.platforms.map((item) => new Platform(item.x, item.y, item.width, item.height, item.type)),
-        mechanisms: (config.mechanisms || []).map((item) => {
-          if (item.type === "rheostat") return new Rheostat(item.id, item.x, item.y, item.value);
-          if (item.type === "conveyor") return new Conveyor(item.id, item.x, item.y, item.width, item.height, item);
-          return { ...item };
-        })
+        mechanisms,
+        movingBlocks: (config.movingBlocks || []).map((item) => ({ ...item })),
+        gearGraph: new GearGraph(mechanisms.filter((item) => item instanceof Gear))
       };
       return this.active;
     }

@@ -20,10 +20,46 @@
 
     update(dt) {
       this.elapsedSeconds += dt;
+      const gearGraph = this.level.gearGraph;
+      if (gearGraph && gearGraph.gears.length) {
+        const drivenGear = gearGraph.gears.find((gear) => gear.rheostatId);
+        const drivenRheostat = drivenGear
+          ? this.rheostats().find((rheostat) => rheostat.id === drivenGear.rheostatId)
+          : null;
+        gearGraph.update(dt, drivenRheostat);
+      }
+
+      const connectedGear = gearGraph && gearGraph.gears.find((gear) => gear.id === "g2");
+      const gearMomentum = connectedGear ? Math.min(1, Math.abs(connectedGear.angularVelocity) / 3.2) : 0;
       for (const conveyor of this.conveyors()) {
         const rheostat = this.rheostats().find((item) => item.id === conveyor.rheostatId);
-        if (rheostat) conveyor.setResistance(rheostat.value);
+        if (rheostat) {
+          let resistance = rheostat.value;
+          if (conveyor.id === "c2") {
+            const r1 = this.rheostats().find((item) => item.id === "r1");
+            if (r1) resistance = r2Resistance(r1.value, rheostat.value, gearMomentum);
+          }
+          conveyor.setResistance(resistance);
+        }
         conveyor.update(dt);
+      }
+
+      function r2Resistance(r1, r2, momentum) {
+        return Math.max(0, Math.min(100, r2 + (r1 - r2) * 0.35 - momentum * 20));
+      }
+
+      for (const block of this.level.movingBlocks || []) {
+        block.x = block.baseX + Math.sin(this.elapsedSeconds * block.speed + (block.phase || 0)) * block.range;
+      }
+      if (!this.syncStatus()) {
+        for (const block of this.level.movingBlocks || []) {
+          if (this.player.x < block.x + block.width &&
+            this.player.x + this.player.width > block.x &&
+            this.player.y < block.y + block.height &&
+            this.player.y + this.player.height > block.y) {
+            this.player.vx += block.x < this.player.x ? 220 : -220;
+          }
+        }
       }
 
       let carryX = 0;
@@ -110,6 +146,20 @@
       return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Conveyor) : [];
     }
 
+    gears() {
+      return this.level ? this.level.mechanisms.filter((item) => item instanceof window.ChronicleRheostat.Gear) : [];
+    }
+
+    syncStatus() {
+      if (!this.level || !this.level.gearGraph || !this.level.gearGraph.gears.length) return true;
+      if (!this.level.gearGraph.synced) return false;
+      const rheostats = this.rheostats();
+      if (rheostats.length >= 2) {
+        return Math.abs(rheostats[0].value - rheostats[1].value) <= 12;
+      }
+      return true;
+    }
+
     selectedRheostat() {
       return this.rheostats().find((item) => item.selected) || null;
     }
@@ -135,6 +185,8 @@
         platform.render(ctx);
       }
       for (const conveyor of this.conveyors()) conveyor.render(ctx);
+      for (const gear of this.gears()) gear.render(ctx);
+      this.renderMovingBlocks(ctx);
       this.renderHazards(ctx);
       this.renderExit(ctx);
       for (const rheostat of this.rheostats()) rheostat.render(ctx);
@@ -146,6 +198,16 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderMovingBlocks(ctx) {
+      for (const block of this.level.movingBlocks || []) {
+        ctx.fillStyle = this.syncStatus() ? "#8a7357" : "#9a3d32";
+        ctx.fillRect(block.x, block.y, block.width, block.height);
+        ctx.strokeStyle = "#352619";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(block.x + 1.5, block.y + 1.5, block.width - 3, block.height - 3);
+      }
     }
 
     renderHazards(ctx) {
