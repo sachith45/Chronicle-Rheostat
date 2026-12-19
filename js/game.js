@@ -29,6 +29,15 @@
         gearGraph.update(dt, drivenRheostat);
       }
 
+      for (const platform of this.inkPlatforms()) platform.update(dt);
+      for (const conveyor of this.conveyors()) {
+        const rheostat = this.rheostats().find((item) => item.id === conveyor.rheostatId);
+        if (rheostat) {
+          const cycle = 1 + Math.sin(this.elapsedSeconds * 0.55 + conveyor.id.length) * 0.12;
+          conveyor.setResistance(rheostat.value * cycle);
+        }
+      }
+
       for (const ring of this.rings()) {
         const gear = this.gears().find((item) => item.id === ring.gearId);
         ring.update(dt, gear);
@@ -45,6 +54,19 @@
           this.player.x = Math.max(0, Math.min(this.level.worldWidth - this.player.width,
             this.player.x + platform.deltaX()));
           this.player.y = Math.max(-200, this.player.y + platform.deltaY());
+        }
+      }
+
+      for (const platform of this.inkPlatforms()) {
+        if (!platform.solid) continue;
+        const overlaps = this.player.x < platform.x + platform.width &&
+          this.player.x + this.player.width > platform.x &&
+          this.player.y < platform.y + platform.height &&
+          this.player.y + this.player.height > platform.y;
+        if (overlaps) {
+          this.player.grounded = true;
+          this.player.y = platform.y - this.player.height;
+          this.player.vy = 0;
         }
       }
 
@@ -233,6 +255,10 @@
       return this.level ? (this.level.movingPlatforms || []) : [];
     }
 
+    inkPlatforms() {
+      return this.level ? (this.level.inkPlatforms || []) : [];
+    }
+
     syncStatus() {
       if (!this.level || !this.level.gearGraph || !this.level.gearGraph.gears.length) return true;
       if (!this.level.gearGraph.synced) return false;
@@ -271,6 +297,8 @@
       for (const gear of this.gears()) gear.render(ctx);
       for (const ring of this.rings()) ring.render(ctx);
       for (const platform of this.movingPlatforms()) platform.render(ctx);
+      for (const platform of this.inkPlatforms()) platform.render(ctx);
+      this.renderPendulums(ctx);
       this.renderCheckpoints(ctx);
       this.renderFinalPath(ctx);
       this.renderHints(ctx);
@@ -286,6 +314,35 @@
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
       ctx.fillText(`${Math.round(this.fps)} FPS`, config.width - 18, 14);
+    }
+
+    renderPendulums(ctx) {
+      for (const pendulum of this.level.pendulums || []) {
+        const angle = Math.sin(this.elapsedSeconds * pendulum.speed + (pendulum.phase || 0)) * 0.75;
+        const bobX = pendulum.x + Math.sin(angle) * pendulum.length;
+        const bobY = pendulum.y + Math.cos(angle) * pendulum.length;
+        ctx.strokeStyle = "#59402c";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(pendulum.x, pendulum.y);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+        ctx.fillStyle = "#2b2421";
+        ctx.beginPath();
+        ctx.arc(bobX, bobY, pendulum.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    touchesPendulum() {
+      return (this.level.pendulums || []).some((pendulum) => {
+        const angle = Math.sin(this.elapsedSeconds * pendulum.speed + (pendulum.phase || 0)) * 0.75;
+        const bobX = pendulum.x + Math.sin(angle) * pendulum.length;
+        const bobY = pendulum.y + Math.cos(angle) * pendulum.length;
+        const dx = this.player.x + this.player.width / 2 - bobX;
+        const dy = this.player.y + this.player.height / 2 - bobY;
+        return dx * dx + dy * dy < (pendulum.radius + 30) * (pendulum.radius + 30);
+      });
     }
 
     renderHints(ctx) {
