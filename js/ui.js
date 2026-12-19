@@ -4,14 +4,16 @@
   class CanvasUI {
     constructor(canvas) {
       this.canvas = canvas;
-      this.pointer = { x: -100, y: -100, clicked: false };
+      this.pointer = { x: -100, y: -100, clicked: false, down: false };
       this.hovered = null;
 
       canvas.addEventListener("mousemove", (event) => this.move(event));
       canvas.addEventListener("mousedown", (event) => {
         this.move(event);
         this.pointer.clicked = true;
+        this.pointer.down = true;
       });
+      window.addEventListener("mouseup", () => { this.pointer.down = false; });
     }
 
     move(event) {
